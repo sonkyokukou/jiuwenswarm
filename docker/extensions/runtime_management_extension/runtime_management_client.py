@@ -176,7 +176,13 @@ class RuntimeManagementAgentClient(AgentServerClient):
         readiness_period = int(os.getenv("AGENT_SERVER_READINESS_PERIOD"))
         ready_timeout = int(os.getenv("AGENT_SERVER_READY_TIMEOUT"))
         ready_poll_interval = int(os.getenv("AGENT_SERVER_READY_POLL_INTERVAL"))
-        
+
+        # K8s Resource Configuration
+        cpu_request = os.getenv("CPU_REQUEST")
+        memory_request = os.getenv("MEMORY_REQUEST")
+        cpu_limit = os.getenv("CPU_LIMIT")
+        memory_limit = os.getenv("MEMORY_LIMIT")
+
         model_provider = os.getenv("MODEL_PROVIDER")
         model_name = os.getenv("MODEL_NAME")
         api_base = os.getenv("API_BASE")
@@ -212,7 +218,11 @@ class RuntimeManagementAgentClient(AgentServerClient):
                     ready_poll_interval=ready_poll_interval,
                     nfs_server=nfs_server,
                     nfs_path=nfs_path,
-                    nfs_mount_path=nfs_mount_path
+                    nfs_mount_path=nfs_mount_path,
+                    cpu_request=cpu_request,
+                    memory_request=memory_request,
+                    cpu_limit=cpu_limit,
+                    memory_limit=memory_limit,
                 )
                 ch = WSServiceMessageChannel(
                     target_port=container_port,
