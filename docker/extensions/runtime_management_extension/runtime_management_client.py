@@ -157,6 +157,7 @@ class RuntimeManagementAgentClient(AgentServerClient):
         """初始化 Runtime Management 客户端。"""
         
         agent_image = os.getenv("AGENT_SERVER_IMAGE")
+        agent_runtime = os.getenv("AGENT_RUNTIME")
         namespace = os.getenv("AGENT_SERVER_NAMESPACE")
         container_name = os.getenv("AGENT_SERVER_CONTAINER_NAME")
         container_port = int(os.getenv("AGENT_SERVER_PORT"))
@@ -195,14 +196,14 @@ class RuntimeManagementAgentClient(AgentServerClient):
                     image_pull_policy=image_pull_policy,
                     env_vars={
                         "AGENT_SERVER_HOST": "0.0.0.0",
-                        "AGENT_RUNTIME": "runtime",
+                        "AGENT_RUNTIME": agent_runtime,
                         "MODEL_PROVIDER": model_provider,
                         "MODEL_NAME": model_name,
                         "API_BASE": api_base,
                         "API_KEY": api_key,
                     } if api_key else {
                         "AGENT_SERVER_HOST": "0.0.0.0",
-                        "AGENT_RUNTIME": "runtime",
+                        "AGENT_RUNTIME": agent_runtime,
                     },
                     kubeconfig=kubeconfig,
                     readiness_initial_delay=readiness_initial_delay,

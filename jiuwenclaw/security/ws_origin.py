@@ -4,6 +4,7 @@
 
 from __future__ import annotations
 
+import os
 from http import HTTPStatus
 from typing import Any
 from urllib.parse import urlsplit
@@ -14,6 +15,11 @@ _FORBIDDEN_BODY = b"Forbidden: Origin not allowed\n"
 
 def is_allowed_browser_origin(origin: str | None) -> bool:
     """校验浏览器 Origin 是否来自允许的本机地址。"""
+    # 如果配置了 AGENT_RUNTIME，则允许所有连接（非浏览器场景）
+    agent_runtime = os.getenv("AGENT_RUNTIME", "").strip()
+    if agent_runtime:
+        return True
+
     if origin is None:
         return False
 
