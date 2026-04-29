@@ -23,7 +23,7 @@ spec:
         storage: nfs
       containers:
       - name: <<NFS_NAME>>
-        image: itsthenetwork/nfs-server-alpine:12  # 轻量稳定镜像
+        image: <<NFS_IMAGE>>  # 轻量稳定镜像
         imagePullPolicy: IfNotPresent
         env:
           - name: SHARED_DIRECTORY

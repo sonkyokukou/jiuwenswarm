@@ -23,6 +23,7 @@ process_up() {
     done
     info "sorted_modules=${sorted_modules[@]}"
     collect_k8s_cluster_info
+    enable_master_schedule
 
     for module in "${sorted_modules[@]}"; do
         case "${module}" in
