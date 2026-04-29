@@ -57,12 +57,12 @@ check_ssh_connectivity() {
         return
     fi
 
-    info "Validating passwordless SSH connectivity from Master to all Worker nodes..."
-    for worker_ip in "${WORKER_NODE_IPS[@]}"; do
-        if ssh -o ConnectTimeout=5 -o StrictHostKeyChecking=no ${worker_ip} "echo 'SSH connected successfully'" >/dev/null 2>&1; then
-            success "Worker node ${worker_ip} - SSH passwordless connectivity is normal"
+    info "Validating passwordless SSH connectivity from current node to all other nodes..."
+    for node_ip in "${OTHER_NODE_IPS[@]}"; do
+        if ssh -o ConnectTimeout=5 -o StrictHostKeyChecking=no ${node_ip} "echo 'SSH connected successfully'" >/dev/null 2>&1; then
+            success "Node ${node_ip} - SSH passwordless connectivity is normal"
         else
-            error "Worker node ${worker_ip} - SSH passwordless connectivity failed! Please configure SSH key authentication first."
+            error "Node ${node_ip} - SSH passwordless connectivity failed! Please configure SSH key authentication first."
         fi
     done
 }
@@ -133,11 +133,11 @@ check_dependency(){
 
 check_nfs_up_dependency(){
     # Check if NFS client command mount.nfs is installed on all worker nodes
-    for worker_ip in "${WORKER_NODE_IPS[@]}"; do
-        if ssh -o ConnectTimeout=5 -o StrictHostKeyChecking=no ${worker_ip} "command -v mount.nfs" >/dev/null 2>&1; then
-            success "Worker node ${worker_ip} - mount.nfs is installed."
+    for node_ip in "${OTHER_NODE_IPS[@]}"; do
+        if ssh -o ConnectTimeout=5 -o StrictHostKeyChecking=no ${node_ip} "command -v mount.nfs" >/dev/null 2>&1; then
+            success "Node ${node_ip} - mount.nfs is installed."
         else
-            error "Worker node ${worker_ip} - mount.nfs is not installed."
+            error "Node ${node_ip} - mount.nfs is not installed."
         fi
     done
 }

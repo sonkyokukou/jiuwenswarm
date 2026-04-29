@@ -45,7 +45,7 @@ gen_gateway_config_file() {
 gen_gateway_deploy_file() {
     local client_type="${DEPLOY_VARS["AGENT_RUNTIME"]}"
     local mode="${DEPLOY_VARS["MODE"]}"
-    local master_label=$(kubectl get node ${MASTER_NODE_NAME} -o jsonpath='{.metadata.labels}' | grep -Eo 'node-role\.kubernetes\.io/(master|control-plane)' | head -1)
+    local master_label=$(kubectl get node ${DEPLOY_VARS["MASTER_NODE_NAME"]} -o jsonpath='{.metadata.labels}' | grep -Eo 'node-role\.kubernetes\.io/(master|control-plane)' | head -1)
 
     # Render base template: adapt for yuanrong product mode
     render_config_template "${GATEWAY_DEPLOYMENT_TEMPLATE_FILE}" "${GATEWAY_DEPLOYMENT_FILE}" "DEPLOY_VARS"
@@ -54,11 +54,8 @@ gen_gateway_deploy_file() {
         # Override image with dev image
         yq eval ".spec.template.spec.containers[0].image = \"${DEPLOY_VARS["CLAW_GATEWAY_DEV_IMAGE"]}\"" -i "${GATEWAY_DEPLOYMENT_FILE}"
 
-        # Force pod to be scheduled on master node for host code mounting
-        yq eval ".spec.template.spec.nodeSelector = {}" -i "${GATEWAY_DEPLOYMENT_FILE}"
-        yq eval ".spec.template.spec.nodeSelector.\"${master_label}\" = \"\"" -i "${GATEWAY_DEPLOYMENT_FILE}"
-
-        yq eval ".spec.template.spec.tolerations = [{\"key\": \"${master_label}\", \"operator\": \"Exists\", \"effect\": \"NoSchedule\"}]" -i "${GATEWAY_DEPLOYMENT_FILE}"
+        # Force pod to be scheduled on current master node
+        yq eval ".spec.template.spec.nodeName = \"${DEPLOY_VARS["MASTER_NODE_NAME"]}\"" -i "${GATEWAY_DEPLOYMENT_FILE}"
 
         # Mount host source code directory into container
         yq eval '

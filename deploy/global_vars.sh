@@ -46,7 +46,6 @@ REG_FUNC_FILE="${SCRIPT_DIR}/func/clawee.py"
 
 META_PORT=""
 CMD=""
-MASTER_NODE_NAME=""
 
 
 # ==== All available modules ====
@@ -55,6 +54,10 @@ declare -ga ALL_MODULES=("NFS" "YR_CLAW" "GATEWAY")
 declare -ga MODULES=()
 
 declare -ga WORKER_NODE_IPS=()
+
+declare -ga OTHER_MASTER_IPS=()
+
+declare -ga OTHER_NODE_IPS=()
 
 declare -A DEPLOY_VARS=(
     ["NAMESPACE"]="default"

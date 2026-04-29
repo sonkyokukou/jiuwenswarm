@@ -105,33 +105,21 @@ wait_pod_terminated() {
 
 
 # Collect Kubernetes cluster information:
-#     master IPs, master names, and worker IPs
+#     current master IP
+#     current master name
+#     worker IPs
+#     other master IPs
 collect_k8s_cluster_info() {
-    # Get IP addresses of node with control-plane or master role
-    DEPLOY_VARS["MASTER_NODE_IP"]=$(kubectl get nodes -o json | \
-        jq -r '.items[] | 
-            select(
-                .metadata.labels["node-role.kubernetes.io/control-plane"] != null or
-                .metadata.labels["node-role.kubernetes.io/master"] != null
-            ) | 
-            .status.addresses[] | 
-            select(.type=="InternalIP") | 
-            .address' | \
-        tr '\n' ' ' | sed 's/ $//')
+    # Get node name of current master node
+    DEPLOY_VARS["MASTER_NODE_NAME"]=$(hostname)
+    info "MASTER_NODE_NAME: ${DEPLOY_VARS["MASTER_NODE_NAME"]}"
 
+    # Get InternalIP of current master node
+    DEPLOY_VARS["MASTER_NODE_IP"]=$(kubectl get node "${DEPLOY_VARS["MASTER_NODE_NAME"]}" -o json | \
+        jq -r '.status.addresses[] | 
+            select(.type == "InternalIP") | 
+            .address')
     info "MASTER_NODE_IP: ${DEPLOY_VARS["MASTER_NODE_IP"]}"
-
-    # Get names of node with control-plane or master role
-    MASTER_NODE_NAME=$(kubectl get nodes -o json | \
-        jq -r '.items[] | 
-            select(
-                .metadata.labels["node-role.kubernetes.io/control-plane"] != null or
-                .metadata.labels["node-role.kubernetes.io/master"] != null
-            ) | 
-            .metadata.name' | \
-        tr '\n' ' ' | sed 's/ $//')
-    
-    info "MASTER_NODE_NAME: ${MASTER_NODE_NAME}"
 
     # Get Ready worker node IPs (nodes without control-plane or master role)
     WORKER_NODE_IPS=($(kubectl get nodes -o json | \
@@ -146,21 +134,23 @@ collect_k8s_cluster_info() {
             .address'))
 
     info "WORKER_NODE_IPS: ${WORKER_NODE_IPS[*]}"
-}
 
+    # Get OTHER MASTER IPS (control-plane nodes EXCEPT current master)
+    OTHER_MASTER_IPS=($(kubectl get nodes -o json | \
+        jq -r --arg CURRENT_NODE "${DEPLOY_VARS["MASTER_NODE_NAME"]}" \
+        '.items[] | 
+            select(
+                (.metadata.labels["node-role.kubernetes.io/control-plane"] != null or
+                .metadata.labels["node-role.kubernetes.io/master"] != null) and
+                .metadata.name != $CURRENT_NODE and
+                (.status.conditions[] | select(.type=="Ready") | .status) == "True"
+            ) | 
+            .status.addresses[] | 
+            select(.type=="InternalIP") | 
+            .address'))
 
-enable_master_schedule() {
-    info "Enabling scheduling on master/control-plane nodes..."
+    info "OTHER_MASTER_IPS: ${OTHER_MASTER_IPS[*]}"
 
-    # Check if the control-plane taint exists, remove it only if present
-    if kubectl get node "${MASTER_NODE_NAME}" -o json | jq -e '.spec.taints[]? | select(.key == "node-role.kubernetes.io/control-plane")' >/dev/null 2>&1; then
-        exec_cmd kubectl taint node "${MASTER_NODE_NAME}" node-role.kubernetes.io/control-plane-
-    fi
-
-    # Check if the master taint exists, remove it only if present
-    if kubectl get node "${MASTER_NODE_NAME}" -o json | jq -e '.spec.taints[]? | select(.key == "node-role.kubernetes.io/master")' >/dev/null 2>&1; then
-        exec_cmd kubectl taint node "${MASTER_NODE_NAME}" node-role.kubernetes.io/master-
-    fi
-
-    success "Master node scheduling enabled successfully!"
+    OTHER_NODE_IPS=("${WORKER_NODE_IPS[@]}" "${OTHER_MASTER_IPS[@]}")
+    info "OTHER_NODE_IPS: ${OTHER_NODE_IPS[*]}"
 }
