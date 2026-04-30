@@ -23,6 +23,11 @@ process_up() {
         fi
     done
     info "sorted_modules=${sorted_modules[@]}"
+
+    local namespace="${DEPLOY_VARS["NAMESPACE"]}"
+    if [ ${namespace} != "default" ]; then
+        create_k8s_resource "ns" ${namespace}
+    fi
     collect_k8s_cluster_info
 
     for module in "${sorted_modules[@]}"; do
@@ -47,7 +52,11 @@ process_up() {
     done
 }
 
+
 process_down() {
+    local namespace="${DEPLOY_VARS["NAMESPACE"]}"
+    local client_type="${DEPLOY_VARS["AGENT_RUNTIME"]}"
+
     # MODULES是ALL_MODULES的子集，卸载顺序倒着来
     local reversed_modules=()
     for ((i=${#ALL_MODULES[@]}-1; i>=0; i--)); do
@@ -85,6 +94,7 @@ process_restart() {
 main() {
     read_env_from_file "${CUSTOM_ENV_FILE}" "DEPLOY_VARS"
     parse_args "$@"
+    process_namespace
     check_dependency
     process_${CMD}
 }

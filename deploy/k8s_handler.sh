@@ -57,6 +57,36 @@ delete_k8s_pods() {
 }
 
 
+# Create specified kubernetes resource
+# Args:
+#   1: resource kind
+#   2: resource name
+#   3: namespace (optional, default: default)
+create_k8s_resource() {
+    local kind="$1"
+    local name="$2"
+    local namespace="${3:-default}"
+
+    local cmd_args=""
+    # PV and namespace are cluster-scoped, without namespace
+    if [[ "${kind}" == "pv" || "${kind}" == "ns" ]]; then
+        cmd_args="${kind} ${name}"
+        namespace=""
+    else
+        cmd_args="${kind} ${name} -n ${namespace}"
+    fi
+
+    # Check whether target resource exists
+    if kubectl get ${cmd_args} >/dev/null 2>&1; then
+        info "${kind}/${namespace}/${name} exists, skipping create."
+        return
+    fi
+
+    info "Creating k8s resource:  ${kind}/${namespace}/${name}"
+    exec_cmd kubectl create ${cmd_args}
+    success "${kind}/${namespace}/${name} is created now"
+}
+
 # Delete specified kubernetes resource
 # Args:
 #   1: resource kind

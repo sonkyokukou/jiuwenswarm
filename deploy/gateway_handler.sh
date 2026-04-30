@@ -106,16 +106,18 @@ gen_gateway_deploy_file() {
 
 deploy_gateway() {
     local client_type="${DEPLOY_VARS["AGENT_RUNTIME"]}"
+    local conf_name="${DEPLOY_VARS["GATEWAY_CONFIG_MAP_NAME"]}"
+    local namespace="${DEPLOY_VARS["NAMESPACE"]}"
 
     # create configMap from config.yaml
     gen_gateway_config_file
-    info "Executing: kubectl create configmap ${DEPLOY_VARS["GATEWAY_CONFIG_MAP_NAME"]} --from-file=config.yaml=${GATEWAY_CONFIG_FILE} --dry-run=client -o yaml | kubectl apply -f -"
-    kubectl create configmap ${DEPLOY_VARS["GATEWAY_CONFIG_MAP_NAME"]} --from-file=config.yaml=${GATEWAY_CONFIG_FILE} --dry-run=client -o yaml | kubectl apply -f -
+    info "Executing: kubectl create configmap -n ${namespace} ${conf_name} --from-file=config.yaml=${GATEWAY_CONFIG_FILE} --dry-run=client -o yaml | kubectl apply -f -"
+    kubectl create configmap -n ${namespace} ${conf_name} --from-file=config.yaml=${GATEWAY_CONFIG_FILE} --dry-run=client -o yaml | kubectl apply -f -
 
     # create configMap from gateway.env
     if [ "${client_type}" == "jiuwen" ]; then
         render_config_template "${GATEWAY_ENV_TEMPLATE_FILE}" "${GATEWAY_ENV_FILE}" "DEPLOY_VARS"
-        exec_cmd kubectl create configmap ${DEPLOY_VARS["GATEWAY_ENV_FILE_NAME"]} --from-env-file=${GATEWAY_ENV_FILE}
+        exec_cmd kubectl create configmap -n ${namespace} ${DEPLOY_VARS["GATEWAY_ENV_FILE_NAME"]} --from-env-file=${GATEWAY_ENV_FILE}
 
         # Create and apply Gateway RBAC resources for pod creation permissions
         render_config_template "${GATEWAY_RBAC_TEMPLATE_FILE}" "${GATEWAY_RBAC_FILE}" "DEPLOY_VARS"
@@ -125,7 +127,7 @@ deploy_gateway() {
     # start gateway
     gen_gateway_deploy_file
     exec_cmd kubectl apply -f ${GATEWAY_DEPLOYMENT_FILE}
-    wait_k8s_resource_ready "deployment" "${DEPLOY_VARS["GATEWAY_NAME"]}"
+    wait_k8s_resource_ready "deployment" "${DEPLOY_VARS["GATEWAY_NAME"]}" "${namespace}"
 
     render_config_template "${GATEWAY_SERVICE_TEMPLATE_FILE}" "${GATEWAY_SERVICE_FILE}" "DEPLOY_VARS"
     exec_cmd kubectl apply -f ${GATEWAY_SERVICE_FILE}
@@ -133,16 +135,20 @@ deploy_gateway() {
 
 
 uninstall_gateway() {
-    delete_k8s_resource "service" "${DEPLOY_VARS["GATEWAY_NAME"]}"
+    local namespace="${DEPLOY_VARS["NAMESPACE"]}"
+    local gateway_name="${DEPLOY_VARS["GATEWAY_NAME"]}"
+    local conf_name="${DEPLOY_VARS["GATEWAY_CONFIG_MAP_NAME"]}"
+    local env_name="${DEPLOY_VARS["GATEWAY_ENV_FILE_NAME"]}"
 
-    delete_k8s_resource "deployment" "${DEPLOY_VARS["GATEWAY_NAME"]}"
-    wait_pod_terminated "${DEPLOY_VARS["GATEWAY_NAME"]}"
+    delete_k8s_resource "service" "${gateway_name}" "${namespace}"
 
-    delete_k8s_resource "configmap" "${DEPLOY_VARS["GATEWAY_CONFIG_MAP_NAME"]}"
+    delete_k8s_resource "deployment" "${gateway_name}" "${namespace}"
+    wait_pod_terminated "${gateway_name}" "${namespace}"
+
+    delete_k8s_resource "configmap" "${conf_name}" "${namespace}"
 
     if [ "${DEPLOY_VARS["AGENT_RUNTIME"]}" == "jiuwen" ]; then
         exec_cmd kubectl delete -f ${GATEWAY_RBAC_FILE} false
-        delete_k8s_resource "configmap" "${DEPLOY_VARS["GATEWAY_ENV_FILE_NAME"]}"
-        # delete_k8s_pods "jiuwenclaw"
+        delete_k8s_resource "configmap" "${env_name}" "${namespace}"
     fi
 }

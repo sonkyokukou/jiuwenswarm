@@ -2,7 +2,7 @@ apiVersion: apps/v1
 kind: Deployment
 metadata:
   name: <<WEB_NAME>>
-  namespace: default
+  namespace: <<NAMESPACE>>
   labels:
     app: <<WEB_NAME>>
 spec:
