@@ -12,12 +12,8 @@ parse_args() {
                 CMD="${args[$i]}"
                 i=$((i+1))
                 ;;
-            nfs|yr_claw|gateway)
+            nfs|yr_claw|gateway|web)
                 MODULES+=("${args[$i]^^}")
-                i=$((i+1))
-                ;;
-            all)
-                process_modules
                 i=$((i+1))
                 ;;
             -h|--help)

@@ -122,6 +122,14 @@ check_if_nfs_up() {
     DEPLOY_VARS["NFS_SERVER_ADDR"]=${DEPLOY_VARS["MASTER_NODE_IP"]}
 }
 
+check_vars() {
+    local client_type="${DEPLOY_VARS["AGENT_RUNTIME"]}"
+
+    if [[ "${client_type}" != "jiuwen" && "${client_type}" != "yuanrong" ]]; then
+        error "Unsupported AGENT_RUNTIME: ${client_type}"
+    fi
+}
+
 check_dependency(){
     detect_os
     check_cmds
@@ -129,6 +137,7 @@ check_dependency(){
     check_if_root
     #check_ssh_connectivity
     check_cluster_has_enough_nodes
+    check_vars
 }
 
 check_nfs_up_dependency(){
@@ -151,4 +160,8 @@ check_gateway_up_dependency(){
     check_if_nfs_up
 }
 
-
+check_web_up_dependency(){
+    if ! check_k8s_resource_exists "deployment" "${DEPLOY_VARS["GATEWAY_NAME"]}"; then
+        error "GATEWAY is not deployed. Please deploy it first with: ./$(basename "$0") up gateway"
+    fi
+}

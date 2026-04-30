@@ -4,15 +4,11 @@ set -euo >/dev/null 2>&1
 
 gen_gateway_config_file() {
     local client_type="${DEPLOY_VARS["AGENT_RUNTIME"]}"
+    GATEWAY_CONFIG_TEMPLATE_FILE="${SCRIPT_DIR}/conf/gateway-config-${client_type}.template.yaml"
 
     info "AGENT_RUNTIME: ${client_type}"
     if [ "${client_type}" == "yuanrong" ]; then
         collect_oyr_info
-        GATEWAY_CONFIG_TEMPLATE_FILE="${SCRIPT_DIR}/conf/config-yr.template.yaml"
-    elif [ "${client_type}" == "jiuwen" ]; then
-        GATEWAY_CONFIG_TEMPLATE_FILE="${SCRIPT_DIR}/conf/config-rt.template.yaml"
-    else
-        error "Unsupported AGENT_RUNTIME: ${client_type}"
     fi
     info "GATEWAY_CONFIG_TEMPLATE_FILE: ${GATEWAY_CONFIG_TEMPLATE_FILE}"
 
@@ -52,7 +48,7 @@ gen_gateway_deploy_file() {
 
     if [ "${mode}" == "dev" ]; then
         # Override image with dev image
-        yq eval ".spec.template.spec.containers[0].image = \"${DEPLOY_VARS["CLAW_GATEWAY_DEV_IMAGE"]}\"" -i "${GATEWAY_DEPLOYMENT_FILE}"
+        yq eval ".spec.template.spec.containers[0].image = \"${DEPLOY_VARS["GATEWAY_DEV_IMAGE"]}\"" -i "${GATEWAY_DEPLOYMENT_FILE}"
 
         # Force pod to be scheduled on current master node
         yq eval ".spec.template.spec.nodeName = \"${DEPLOY_VARS["MASTER_NODE_NAME"]}\"" -i "${GATEWAY_DEPLOYMENT_FILE}"
@@ -81,7 +77,7 @@ gen_gateway_deploy_file() {
         yq eval ".spec.template.spec.serviceAccountName = \"${DEPLOY_VARS["GATEWAY_SERVICE_ACCOUNT"]}\"" -i "${GATEWAY_DEPLOYMENT_FILE}"
 
         # Override image with rt image
-        yq eval ".spec.template.spec.containers[0].image = \"${DEPLOY_VARS["CLAW_GATEWAY_RT_IMAGE"]}\"" -i "${GATEWAY_DEPLOYMENT_FILE}"
+        yq eval ".spec.template.spec.containers[0].image = \"${DEPLOY_VARS["GATEWAY_RT_IMAGE"]}\"" -i "${GATEWAY_DEPLOYMENT_FILE}"
 
         # Inject environment variables via ConfigMap binding
         yq eval '
@@ -109,13 +105,12 @@ gen_gateway_deploy_file() {
 }
 
 deploy_gateway() {
-    local file_name=$(basename "${GATEWAY_CONFIG_FILE}")
     local client_type="${DEPLOY_VARS["AGENT_RUNTIME"]}"
 
     # create configMap from config.yaml
     gen_gateway_config_file
-    info "Executing: kubectl create configmap ${DEPLOY_VARS["GATEWAY_CONFIG_MAP_NAME"]} --from-file=${file_name}=${GATEWAY_CONFIG_FILE} --dry-run=client -o yaml | kubectl apply -f -"
-    kubectl create configmap ${DEPLOY_VARS["GATEWAY_CONFIG_MAP_NAME"]} --from-file=${file_name}=${GATEWAY_CONFIG_FILE} --dry-run=client -o yaml | kubectl apply -f -
+    info "Executing: kubectl create configmap ${DEPLOY_VARS["GATEWAY_CONFIG_MAP_NAME"]} --from-file=config.yaml=${GATEWAY_CONFIG_FILE} --dry-run=client -o yaml | kubectl apply -f -"
+    kubectl create configmap ${DEPLOY_VARS["GATEWAY_CONFIG_MAP_NAME"]} --from-file=config.yaml=${GATEWAY_CONFIG_FILE} --dry-run=client -o yaml | kubectl apply -f -
 
     # create configMap from gateway.env
     if [ "${client_type}" == "jiuwen" ]; then
@@ -130,20 +125,24 @@ deploy_gateway() {
     # start gateway
     gen_gateway_deploy_file
     exec_cmd kubectl apply -f ${GATEWAY_DEPLOYMENT_FILE}
-    wait_k8s_resource_ready "deployment" "${DEPLOY_VARS["GATEWAY_DEPLOYMENT_NAME"]}"
+    wait_k8s_resource_ready "deployment" "${DEPLOY_VARS["GATEWAY_NAME"]}"
+
+    render_config_template "${GATEWAY_SERVICE_TEMPLATE_FILE}" "${GATEWAY_SERVICE_FILE}" "DEPLOY_VARS"
+    exec_cmd kubectl apply -f ${GATEWAY_SERVICE_FILE}
 }
 
 
 uninstall_gateway() {
-    # Clean up standalone gateway deployment if it exists
-    delete_k8s_resource "deployment" "${DEPLOY_VARS["GATEWAY_DEPLOYMENT_NAME"]}"
-    wait_pod_terminated "${DEPLOY_VARS["GATEWAY_DEPLOYMENT_NAME"]}"
+    delete_k8s_resource "service" "${DEPLOY_VARS["GATEWAY_NAME"]}"
+
+    delete_k8s_resource "deployment" "${DEPLOY_VARS["GATEWAY_NAME"]}"
+    wait_pod_terminated "${DEPLOY_VARS["GATEWAY_NAME"]}"
 
     delete_k8s_resource "configmap" "${DEPLOY_VARS["GATEWAY_CONFIG_MAP_NAME"]}"
 
     if [ "${DEPLOY_VARS["AGENT_RUNTIME"]}" == "jiuwen" ]; then
         exec_cmd kubectl delete -f ${GATEWAY_RBAC_FILE} false
-        exec_cmd kubectl delete configmap ${DEPLOY_VARS["GATEWAY_ENV_FILE_NAME"]} false
+        delete_k8s_resource "configmap" "${DEPLOY_VARS["GATEWAY_ENV_FILE_NAME"]}"
         # delete_k8s_pods "jiuwenclaw"
     fi
 }

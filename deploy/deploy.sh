@@ -12,6 +12,7 @@ source "template_handler.sh"
 source "storage_handler.sh"
 source "oyr_handler.sh"
 source "gateway_handler.sh"
+source "web_handler.sh"
 
 process_up() {
     # MODULES是ALL_MODULES的子集，启动顺序正着来
@@ -38,6 +39,10 @@ process_up() {
                 check_gateway_up_dependency
                 deploy_gateway
                 ;;
+            WEB)
+                check_web_up_dependency
+                deploy_web
+                ;;
         esac
     done
 }
@@ -63,6 +68,9 @@ process_down() {
                 ;;
             GATEWAY)
                 uninstall_gateway
+                ;;
+            WEB)
+                uninstall_web
                 ;;
         esac
     done
