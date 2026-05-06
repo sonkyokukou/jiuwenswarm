@@ -195,9 +195,11 @@ deploy_oyr() {
 
 
 wait_oyr_terminated() {
+    local namespace="${DEPLOY_VARS["NAMESPACE"]}"
+
     info "Waiting for all openyuanrong resources to be terminated..."
     for name in "${!OYR_COMPONENTS[@]}"; do
-        wait_pod_terminated "${name}"
+        wait_pod_terminated "${name}" "${namespace}"
     done
 }
 

@@ -15,4 +15,5 @@ uninstall_web() {
     local web_name="${DEPLOY_VARS["WEB_NAME"]}"
 
     delete_k8s_resource "deployment" "${web_name}" "${namespace}"
+    wait_pod_terminated "${web_name}" "${namespace}"
 }

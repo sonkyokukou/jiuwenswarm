@@ -97,7 +97,7 @@ process_namespace() {
     if [ "${client_type}" == "yuanrong" ]; then
         # Cluster-scoped resources cannot be isolated by namespace;
         # use name suffixing to achieve resource isolation
-        DEPLOY_VARS["PV_NAME"]="${DEPLOY_VARS["PV_NAME"]}_${namespace}"
-        DEPLOY_VARS["POOL_ID"]="${DEPLOY_VARS["POOL_ID"]}_${namespace}"
+        DEPLOY_VARS["PV_NAME"]="${DEPLOY_VARS["PV_NAME"]}-${namespace}"
+        DEPLOY_VARS["POOL_ID"]="${DEPLOY_VARS["POOL_ID"]}-${namespace}"
     fi
 }
