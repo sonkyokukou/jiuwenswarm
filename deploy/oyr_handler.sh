@@ -109,6 +109,18 @@ collect_oyr_info() {
 }
 
 
+# This chart does NOT support multiple concurrent deployments in a 
+# single Kubernetes cluster.It can only be installed ONCE per cluster.
+
+# The root cause is that the chart uses **ClusterRole** and **ClusterRoleBinding**,
+# which are **cluster-scoped, globally unique resources** (not namespaced resources).
+# Only one instance of a ClusterRole/ClusterRoleBinding with the same name can exist 
+# in the entire cluster.
+
+# Helm enforces strict release ownership validation:
+# If a cluster-scoped resource (like ClusterRole) already exists and was previously 
+# managed by a Helm release from a namespace, Helm will **block any new installation** 
+# from another namespace for security and resource ownership safety.
 install_oyr() {
     local namespace="${DEPLOY_VARS["NAMESPACE"]}"
 

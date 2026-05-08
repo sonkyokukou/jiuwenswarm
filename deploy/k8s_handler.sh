@@ -184,3 +184,22 @@ collect_k8s_cluster_info() {
     OTHER_NODE_IPS=("${WORKER_NODE_IPS[@]}" "${OTHER_MASTER_IPS[@]}")
     info "OTHER_NODE_IPS: ${OTHER_NODE_IPS[*]}"
 }
+
+
+# Check if any node has the gateway=enable label
+if_any_nodes_gateway_label() {
+    info "=== Checking if any node has gateway=enable label ==="
+
+    local all_nodes=$(kubectl get nodes -o jsonpath='{.items[*].metadata.name}')
+
+    for node in ${all_nodes}; do
+        local label_value=$(kubectl get node "${node}" -o jsonpath='{.metadata.labels.gateway}')
+        if [ "$label_value" == "enable" ]; then
+            info "Check result: Node ${node} with gateway=enable label **exists** in the cluster"
+            return 0
+        fi
+    done
+
+    info "❌ Check result: No nodes with gateway=enable label **exist** in the cluster"
+    return 1
+}

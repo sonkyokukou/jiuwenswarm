@@ -46,9 +46,6 @@ spec:
             limits:
               cpu: 2
               memory: <<GATEWAY_MEMORY>>Gi
-      # Uncomment if SWR registry needs pull secret:
-      # imagePullSecrets:
-      #   - name: swr-registry-secret
       volumes:
         - name: gateway-config
           configMap:

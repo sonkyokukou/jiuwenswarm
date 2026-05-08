@@ -87,6 +87,11 @@ gen_gateway_deploy_file() {
                 }
             }]
         ' -i "${GATEWAY_DEPLOYMENT_FILE}"
+
+        if [[ "${mode}" != "dev" ]] && if_any_nodes_gateway_label; then
+            # Automatically create nodeSelector and set gateway=enable
+            yq eval '.spec.template.spec.nodeSelector |= {"gateway": "enable"}' -i "${GATEWAY_DEPLOYMENT_FILE}"
+        fi
     fi
 
     if [ "${mode}" == "dev" ] || [ "${client_type}" == "jiuwen" ]; then
